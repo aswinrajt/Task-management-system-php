@@ -1,7 +1,10 @@
 <?php
 
-it('returns a successful response', function () {
+it('returns the API root payload', function () {
     $response = $this->get('/');
 
-    $response->assertStatus(200);
+    $response->assertOk()
+        ->assertJson([
+            'name' => 'Task Management System API',
+        ]);
 });
