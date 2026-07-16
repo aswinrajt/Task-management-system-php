@@ -2,7 +2,10 @@
 
 Laravel JSON API for a role-based task management system. Built for consumption by a separate React frontend.
 
-For full request/response examples, see [API_ENDPOINTS.md](API_ENDPOINTS.md).
+Related docs:
+
+- [API_ENDPOINTS.md](API_ENDPOINTS.md) — full request/response examples
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system architecture, domain model, auth & authorization
 
 ## Requirements
 
