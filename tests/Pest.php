@@ -1,6 +1,11 @@
 <?php
 
+use App\Enums\Responsibility;
+use App\Enums\Role;
+use App\Models\Task;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /*
@@ -44,7 +49,32 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function createUser(Role $role = Role::User): User
 {
-    // ..
+    return User::factory()->create([
+        'role' => $role,
+    ]);
+}
+
+function actingAsApi(User $user): void
+{
+    Sanctum::actingAs($user);
+}
+
+function createTaskFor(User $owner, array $attributes = []): Task
+{
+    $task = Task::factory()->create(array_merge([
+        'owner_id' => $owner->id,
+    ], $attributes));
+
+    $task->attachOwner($owner);
+
+    return $task;
+}
+
+function assignContributor(Task $task, User $user): void
+{
+    $task->users()->syncWithoutDetaching([
+        $user->id => ['responsibility' => Responsibility::Contributor->value],
+    ]);
 }

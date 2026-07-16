@@ -1,59 +1,115 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Task Management System API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel JSON API for a role-based task management system. Built for consumption by a separate React frontend.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3+
+- Composer
+- MySQL (or SQLite for local/testing)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configure your database in `.env`, then run:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Seeded users
 
-## Code of Conduct
+| Email | Password | Role |
+|-------|----------|------|
+| admin@test.com | password | admin |
+| head@test.com | password | head |
+| user@test.com | password | user |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Authentication
 
-## Security Vulnerabilities
+This API uses **Laravel Sanctum** bearer tokens.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+curl -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@test.com","password":"password"}'
+```
 
-## License
+Use the returned token on protected requests:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-"# Task-management-system-php"  git init git add README.mdecho "# Task-management-system-php"  git init git add README.md
+```bash
+curl http://localhost:8000/api/tasks \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Accept: application/json"
+```
+
+## API Endpoints
+
+### Auth
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/register` | No | Register (default role: `user`) |
+| POST | `/api/login` | No | Login and receive token |
+| POST | `/api/logout` | Yes | Revoke current token |
+| GET | `/api/me` | Yes | Current user profile |
+
+### Tasks
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/tasks` | Yes | List visible, non-archived tasks |
+| POST | `/api/tasks` | Yes | Create task |
+| GET | `/api/tasks/{task}` | Yes | View task |
+| PUT/PATCH | `/api/tasks/{task}` | Yes | Update task |
+| DELETE | `/api/tasks/{task}` | Yes | Permanently delete (only if one assignee) |
+
+### Assignment
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/tasks/{task}/assignees` | Yes | Assign contributors (`user_ids[]`) |
+| DELETE | `/api/tasks/{task}/assignees/{user}` | Yes | Remove contributor |
+
+### Archive
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/tasks/archived` | Yes | List archived tasks |
+| POST | `/api/tasks/{task}/archive` | Yes | Archive task (owner/admin) |
+| POST | `/api/tasks/{taskId}/restore` | Yes | Restore archived task |
+
+### Users
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/users` | Yes | List users (admin/head only) |
+
+## React frontend integration
+
+- API base URL: `http://localhost:8000/api`
+- Set `CORS_ALLOWED_ORIGINS` in `.env` to your React dev URL (default includes `http://localhost:5173`)
+- Send `Accept: application/json` on all requests
+- Handle `401` (unauthenticated), `403` (forbidden), and `422` (validation errors)
+
+## Running tests
+
+```bash
+php artisan test
+```
+
+## Design notes
+
+**Many-to-many relationship:** Tasks and users are linked through the `task_user` pivot table with a `responsibility` column (`owner` or `contributor`). The task creator is stored as `owner_id` on `tasks` and also attached to the pivot as `owner`.
+
+**Authorization:** Access is enforced with `TaskPolicy` and Laravel Sanctum (`auth:sanctum`). Users can only view tasks they own or are assigned to; admins have full access; heads can manage tasks they created.
+
+**Business rules:** Validation lives in `UpdateTaskRequest` (due date changes, early completion). Delete restrictions are enforced in `TaskPolicy@delete` (cannot delete when multiple assignees exist). Archiving uses soft deletes and is excluded from the default task listing.
+
+**Future improvement:** Add queued email notifications when users are assigned to a task, so contributors are alerted asynchronously without slowing API responses.

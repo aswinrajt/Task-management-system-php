@@ -12,14 +12,28 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('task_user', function (Blueprint $table) {
+    
             $table->id();
+    
+            $table->foreignId('task_id')
+                  ->constrained()
+                  ->cascadeOnDelete();
+    
+            $table->foreignId('user_id')
+                  ->constrained()
+                  ->cascadeOnDelete();
+    
+            $table->enum('responsibility', [
+                'owner',
+                'contributor',
+            ])->default('contributor');
+    
             $table->timestamps();
+    
+            $table->unique(['task_id', 'user_id']);
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('task_user');
